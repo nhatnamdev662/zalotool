@@ -14,7 +14,6 @@ CONFIG_DIR = Path.home() / ".zalotool"
 CONFIG_FILE = CONFIG_DIR / "config.json"
 SRC_DIR = Path(__file__).parent
 
-# ─── Banner ───
 BANNER = """
 \033[36m╔═══════════════════════════════════════════╗
 ║           ZaloTool — v1.0.0                ║
@@ -22,7 +21,6 @@ BANNER = """
 ╚═══════════════════════════════════════════╝\033[0m
 """
 
-# ─── Config schema with defaults ───
 DEFAULT_CONFIG = {
     "telegram_bot_token": "",
     "allowed_users": "",
@@ -55,10 +53,8 @@ def prompt(msg, default=None):
 
 def setup_config(existing=None):
     print("\n\033[33m── Cấu hình ZaloTool ──\033[0m\n")
-
     config = dict(existing) if existing else dict(DEFAULT_CONFIG)
 
-    # Telegram Bot Token (required)
     print("  📌 Lấy Token từ @BotFather trên Telegram")
     token = prompt("Telegram Bot Token", config.get("telegram_bot_token"))
     if not token:
@@ -66,17 +62,14 @@ def setup_config(existing=None):
         sys.exit(1)
     config["telegram_bot_token"] = token
 
-    # Allowed user IDs
     print("\n  📌 ID Telegram của bạn (nhắn @userinfobot để lấy)")
     print("  📌 Để trống = cho phép tất cả mọi người")
     users = prompt("Allowed User IDs (cách nhau bởi dấu phẩy)", config.get("allowed_users"))
     config["allowed_users"] = users
 
-    # Bridge port
     port = prompt("Zalo Bridge Port", config.get("zalo_bridge_port"))
     config["zalo_bridge_port"] = port
 
-    # DM Policy
     print("\n  📌 DM Policy: pairing | allowlist | open")
     policy = prompt("DM Policy", config.get("dm_policy"))
     config["dm_policy"] = policy
@@ -99,7 +92,6 @@ def choose_action(config):
     print("  2. ⚙️  Đổi cấu hình")
     print("  3. 🚪 Thoát")
     print()
-
     choice = input("  Chọn [1/2/3]: ").strip()
     return choice
 
@@ -107,7 +99,6 @@ def choose_action(config):
 def start_bot(config):
     print("\n\033[36m🤖 Đang khởi động ZaloTool ...\033[0m\n")
 
-    # Set environment variables
     env = os.environ.copy()
     env["TELEGRAM_BOT_TOKEN"] = config["telegram_bot_token"]
     if config.get("allowed_users"):
@@ -115,9 +106,8 @@ def start_bot(config):
     env["ZALO_BRIDGE_PORT"] = config.get("zalo_bridge_port", "3456")
     env["ZALO_BRIDGE_URL"] = f"http://localhost:{config.get('zalo_bridge_port', '3456')}"
 
-    # Start bridge server
     bridge_js = SRC_DIR / "zalo-bridge.js"
-    print(f"  ▸ Starting Zalo Bridge on port {config.get('zalo_bridge_port', '3456')} ...")
+    print(f"  ▸ Zalo Bridge (port {config.get('zalo_bridge_port', '3456')}) ...")
     bridge_proc = subprocess.Popen(
         ["node", str(bridge_js)],
         env=env,
@@ -125,29 +115,27 @@ def start_bot(config):
         stderr=subprocess.PIPE,
     )
 
-    # Wait for bridge to be ready
     import time
     time.sleep(2)
 
     if bridge_proc.poll() is not None:
         stderr = bridge_proc.stderr.read().decode()
-        print(f"\n  ❌ Zalo Bridge failed to start!")
+        print(f"\n  ❌ Zalo Bridge lỗi!")
         if stderr:
             print(f"  {stderr.strip()}")
         return
 
-    print(f"  ✅ Zalo Bridge running (PID: {bridge_proc.pid})")
+    print(f"  ✅ Bridge PID: {bridge_proc.pid}")
 
-    # Start bot
     bot_py = SRC_DIR / "bot.py"
-    print(f"  ▸ Starting Telegram Bot ...\n")
+    print(f"  ▸ Telegram Bot ...\n")
     bot_proc = subprocess.Popen(
         [sys.executable, str(bot_py)],
         env=env,
     )
 
     def cleanup(sig=None, frame=None):
-        print("\n\033[33m\n  🛑 Đang tắt bot ...\033[0m")
+        print("\n\033[33m\n  🛑 Đang tắt ...\033[0m")
         try:
             bot_proc.terminate()
             bot_proc.wait(timeout=5)
@@ -179,7 +167,6 @@ def main():
     config = load_config()
 
     if config and config.get("telegram_bot_token"):
-        # Config exists — ask what to do
         while True:
             action = choose_action(config)
             if action == "1":
@@ -193,7 +180,6 @@ def main():
             else:
                 print("  ⚠️  Chọn 1, 2 hoặc 3")
     else:
-        # No config — first time setup
         print("  👋 Chào mừng bạn đến với ZaloTool!")
         print("  📝 Bắt đầu cấu hình ...\n")
         config = setup_config()
