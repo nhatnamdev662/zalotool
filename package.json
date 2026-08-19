@@ -1,0 +1,13 @@
+{
+  "name": "zalotool",
+  "version": "1.0.0",
+  "description": "Zalo × Telegram Bot",
+  "type": "module",
+  "scripts": {
+    "start": "node src/zalo-bridge.js"
+  },
+  "dependencies": {
+    "zca-js": "2.1.2",
+    "express": "4.21.0"
+  }
+}
